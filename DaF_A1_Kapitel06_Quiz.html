@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DaF A1 – Kapitel 6: Zimmer gesucht</title>
+  <style>
+    :root {
+      --paper-bg: #ede9dd;
+      --brand-blue: #0087c1;
+      --brand-blue-dark: #006b99;
+      --surface: rgba(255, 253, 249, 0.96);
+      --text: #222222;
+      --muted: #57534e;
+      --border: #d8d1c1;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --err-border: #fca5a5;
+      --shadow: 0 10px 28px -6px rgba(45, 38, 26, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--paper-bg);
+      background-image: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(230,225,215,0.3) 100%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 80px 80px 80px;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Wasserzeichen (NUR in der Mitte, im Vordergrund) */
+    .watermark-mid {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 1000px;
+      height: 600px;
+      background-image: url('abs-logo.jpeg');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      opacity: 0.03;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Vertikale Schrift und Linien */
+    .margin-rail-left, .margin-rail-right {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: stretch;
+      z-index: 15;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .margin-rail-text {
+      writing-mode: vertical-rl;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #000000;
+      white-space: nowrap;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .margin-rail-line {
+      width: 3px;
+      background-color: var(--brand-blue);
+      border-radius: 999px;
+    }
+
+    /* Links: Erst Schrift, dann Linie */
+    .margin-rail-left { left: 25px; }
+    .margin-rail-left .margin-rail-text {
+      transform: rotate(180deg);
+      margin-right: 8px;
+    }
+
+    /* Rechts: Erst Linie, dann Schrift */
+    .margin-rail-right { right: 25px; }
+    .margin-rail-right .margin-rail-text {
+      margin-left: 8px;
+    }
+
+    .book-shell {
+      max-width: 800px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 10;
+    }
+
+    .paper-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 2.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* Header */
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .logo-area { display: flex; align-items: center; gap: 1rem; }
+    .logo-area img { height: 60px; width: auto; object-fit: contain; }
+    
+    .title-area h1 { font-size: 1.3rem; margin: 0; color: #1e293b; }
+    .title-area .badge { display: inline-block; font-size: 0.75rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 2px 10px; border-radius: 99px; margin-bottom: 6px; border: 1px solid rgba(0,135,193,0.25); }
+    
+    .header-right { display: flex; align-items: center; gap: 15px; }
+    
+    .qr-container { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .qr-container img { width: 55px; height: 55px; border: 1px solid var(--border); border-radius: 8px; padding: 3px; background: white; object-fit: contain; }
+
+    .score-area { text-align: right; background: #f9f8f4; padding: 10px 20px; border-radius: 12px; border: 1px solid var(--border); }
+    .score-area .label { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: bold; }
+    .score-area .val { font-size: 1.3rem; font-weight: 800; color: #1e293b; }
+    .score-area .val span.ok { color: var(--ok); }
+    .reset-btn { margin-top: 6px; background: white; border: 1px solid var(--border); padding: 4px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; width: 100%; font-weight: bold; color: var(--muted); transition: 0.2s; }
+    .reset-btn:hover { background: #f0f0f0; }
+
+    /* Rubriken Filter */
+    .categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; }
+    .cat-btn { padding: 8px 16px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: #f4f1e8; color: #1e293b; transition: 0.2s; }
+    .cat-btn:hover { background: #e6e0d1; }
+    .cat-btn.active { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+
+    /* Frage */
+    .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .q-num { font-size: 0.9rem; font-weight: bold; background: #1e293b; color: white; padding: 6px 12px; border-radius: 8px; }
+    .q-cat { font-size: 0.9rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 6px 12px; border-radius: 8px; }
+    
+    .q-text { font-size: 1.4rem; font-weight: 700; color: #1e293b; margin: 0 0 2rem 0; line-height: 1.4; }
+
+    /* Audio Box */
+    .audio-box { background: #f9f8f4; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 2rem; }
+    .audio-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .audio-btn { padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: white; color: #1e293b; transition: 0.2s; }
+    .audio-btn:hover { background: #f4f1e8; }
+    .audio-btn.primary { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+    .audio-btn.primary:hover { background: var(--brand-blue-dark); }
+    .transcript { margin-top: 12px; padding: 16px; background: white; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; white-space: pre-wrap; color: #333; display: none; }
+
+    /* Optionen */
+    .options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 2rem; }
+    .opt-btn { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 12px; border: 1px solid var(--border); background: white; text-align: left; cursor: pointer; font-size: 1.05rem; color: #1e293b; transition: all 0.2s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--brand-blue); background: rgba(0,135,193,0.05); transform: translateX(4px); }
+    .opt-btn:disabled { cursor: default; }
+    .opt-letter { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #f4f1e8; border: 1px solid var(--border); font-size: 1rem; font-weight: bold; flex-shrink: 0; }
+    
+    .opt-btn.correct { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); font-weight: bold; }
+    .opt-btn.correct .opt-letter { background: var(--ok); color: white; border-color: var(--ok); }
+    .opt-btn.wrong { background: var(--err-bg); border-color: var(--err-border); color: var(--err); }
+    .opt-btn.wrong .opt-letter { background: var(--err); color: white; border-color: var(--err); }
+    .opt-btn.disabled { opacity: 0.5; background: #f4f1e8; }
+
+    /* Feedback */
+    .feedback { padding: 20px; border-radius: 12px; font-size: 1rem; margin-bottom: 2rem; }
+    .feedback.ok { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok); }
+    .feedback.err { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err); }
+    .feedback .head { font-weight: bold; margin-bottom: 6px; font-size: 1.1rem; }
+    .feedback .desc { color: #333; }
+
+    /* Weiter Button */
+    .next-btn-container { display: flex; justify-content: flex-end; }
+    .btn-next { padding: 14px 40px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; background: var(--brand-blue); color: white; border: none; transition: background 0.2s; display: none; }
+    .btn-next:hover { background: var(--brand-blue-dark); }
+
+    /* Footer (Adresse unten) */
+    .fixed-bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(237, 233, 221, 0.95);
+      backdrop-filter: blur(4px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      z-index: 25;
+    }
+
+    /* Ergebnisse */
+    .result-screen { text-align: center; padding: 4rem 1rem; display: none; }
+    .result-screen h2 { font-size: 2.5rem; color: var(--brand-blue-dark); margin-bottom: 1rem; }
+    .result-screen p { font-size: 1.3rem; margin-bottom: 2rem; }
+    .result-screen .btn-next { display: inline-block; }
+
+    @media (max-width: 900px) {
+      body { padding: 10px 35px 80px 35px; }
+      .margin-rail-left { left: 5px; }
+      .margin-rail-right { right: 5px; }
+      .margin-rail-text { font-size: 0.55rem; }
+      .paper-card { padding: 1.5rem; }
+      .q-text { font-size: 1.2rem; }
+      .opt-btn { padding: 12px; font-size: 0.95rem; }
+      .logo-area img { height: 40px; }
+      .header-right { width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Wasserzeichen (Nur Mitte, Vordergrund) -->
+  <div class="watermark-mid"></div>
+
+  <!-- Linke Seite: Erst Schrift, dann Linie -->
+  <div class="margin-rail-left" aria-hidden="true">
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+    <span class="margin-rail-line"></span>
+  </div>
+
+  <!-- Rechte Seite: Erst Linie, dann Schrift -->
+  <div class="margin-rail-right" aria-hidden="true">
+    <span class="margin-rail-line"></span>
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+  </div>
+
+  <div class="book-shell">
+    <!-- Header -->
+    <header class="paper-card" id="main-header">
+      <div class="header-top">
+        <div class="logo-area">
+          <img src="abs-logo.jpeg" alt="ABS Logo">
+          <div class="title-area">
+            <div class="badge">DaF kompakt neu A1 • Kapitel 6</div>
+            <h1>Zimmer gesucht</h1>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <!-- QR Code oben links vom Punkte Feld -->
+          <div class="qr-container">
+            <a href="https://instagram.com/abs.sprachzentrum" target="_blank">
+              <img src="qr-code.png" alt="QR Code Instagram">
+            </a>
+          </div>
+          
+          <div class="score-area">
+            <div class="label">Punkte / Max.</div>
+            <div class="val"><span id="score-val" class="ok">0</span> / <span id="max-score-val">65</span></div>
+            <button id="reset-btn" class="reset-btn">Neu starten</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Rubriken Filter -->
+      <div id="category-tabs" class="categories"></div>
+    </header>
+
+    <!-- Fragen Container -->
+    <main id="quiz-container" class="paper-card">
+      <div id="question-view">
+        <div class="question-header">
+          <span class="q-num" id="q-num">Frage 1 / 65</span>
+          <span class="q-cat" id="q-cat">Kategorie</span>
+        </div>
+        
+        <h2 class="q-text" id="q-text">Frage Text...</h2>
+        
+        <div id="audio-container"></div>
+        
+        <div class="options" id="options-container"></div>
+        
+        <div id="feedback-container"></div>
+        
+        <div class="next-btn-container">
+          <button id="next-btn" class="btn-next">Weiter</button>
+        </div>
+      </div>
+
+      <!-- Ergebnis Ansicht -->
+      <div id="result-view" class="result-screen">
+        <h2>Quiz beendet!</h2>
+        <p>Du hast <strong id="final-score">0</strong> von <span id="final-max">65</span> Punkten erreicht.</p>
+        <button class="btn-next" onclick="location.reload()">Nochmal versuchen</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Footer (Adresse unten) -->
+  <div class="fixed-bottom-bar">
+    © ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra
+  </div>
+
+  <script>
+    const CATEGORIES = ["Alle Rubriken", "Hörverstehen", "Leseverstehen", "Grammatik", "Wortschatz", "Lückentext"];
+
+    const QUESTIONS = [
+      // --- HÖRVERSTEHEN (15 Fragen) ---
+      { id: 1, category: "Hörverstehen", prompt: "Hören Sie das Gespräch. Wer hat ein Zimmer gefunden?", audioText: "Leon: Hallo Vera, ich bin es. Ich habe es geschafft! Ich habe ein Zimmer gefunden. Oliver und ich waren heute in Frankfurt.", transcript: "Leon: Hallo Vera, ich bin es. Ich habe es geschafft! Ich habe ein Zimmer gefunden. Oliver und ich waren heute in Frankfurt.", options: ["Vera", "Leon", "Oliver", "Julius"], correctIndex: 1, explanation: "Leon sagt: „Ich habe es geschafft! Ich habe ein Zimmer gefunden.“" },
+      { id: 2, category: "Hörverstehen", prompt: "Ist das Zimmer, das Leon gefunden hat, möbliert?", audioText: "Leon: Das Zimmer ist nicht möbliert. Ich brauche noch Möbel.", transcript: "Leon: Das Zimmer ist nicht möbliert. Ich brauche noch Möbel: Einen Tisch und eine Kommode habe ich schon, aber ich brauche noch ein Bett, einen Schrank...", options: ["Ja, es ist komplett möbliert.", "Nein, es ist unmöbliert.", "Es hat nur einen Tisch.", "Es hat nur ein Bett."], correctIndex: 1, explanation: "Leon sagt: „Das Zimmer ist nicht möbliert. Ich brauche noch Möbel.“" },
+      { id: 3, category: "Hörverstehen", prompt: "Wohnt Leon in dem neuen Zimmer allein?", audioText: "Leon: Es ist in einer Wohngruppe in einem Studentenwohnheim: Es gibt vier Zimmer, eine Küche für alle und ein Bad.", transcript: "Leon: Es ist in einer Wohngruppe in einem Studentenwohnheim: Es gibt vier Zimmer, eine Küche für alle und ein Bad.", options: ["Ja, er hat ein Einzelapartment.", "Nein, er wohnt mit anderen in einer Wohngruppe.", "Er wohnt bei seinen Eltern.", "Er wohnt mit Oliver allein."], correctIndex: 1, explanation: "Leon erklärt: „Es ist in einer Wohngruppe... Es gibt vier Zimmer, eine Küche für alle und ein Bad.“" },
+      { id: 4, category: "Hörverstehen", prompt: "Welche Möbel braucht Leon noch? (Laut seiner Nachricht)", audioText: "Leon: Einen Tisch und eine Kommode habe ich schon, aber ich brauche noch ein Bett, einen Schrank, einen Schreibtisch, zwei Stühle, ein Regal und eine Lampe.", transcript: "Leon: Einen Tisch und eine Kommode habe ich schon, aber ich brauche noch ein Bett, einen Schrank, einen Schreibtisch, zwei Stühle, ein Regal und eine Lampe.", options: ["Nur ein Bett", "Einen Tisch und eine Kommode", "Ein Bett, einen Schrank, einen Schreibtisch, Stühle, ein Regal und eine Lampe", "Nur einen Teppich"], correctIndex: 2, explanation: "Leon listet auf: „... ein Bett, einen Schrank, einen Schreibtisch, zwei Stühle, ein Regal und eine Lampe.“" },
+      { id: 5, category: "Hörverstehen", prompt: "Warum ruft Leon Julius an?", audioText: "Leon: Hi Julius, du hast uns vergessen?! Hab dich heute 3x angerufen, aber nicht erreicht. Die Heizung ist ausgefallen.", transcript: "Leon: Hi Julius, du hast uns vergessen?! Hab dich heute 3x angerufen, aber nicht erreicht. Die Heizung ist ausgefallen. Wir haben das ganze WE ohne Heizung verbracht und kein Fenster aufgemacht.", options: ["Weil er ein Zimmer sucht.", "Weil die Heizung ausgefallen ist.", "Weil er Möbel kaufen will.", "Weil er den Müll runterbringen muss."], correctIndex: 1, explanation: "Leon sagt: „Die Heizung ist ausgefallen.“" },
+      { id: 6, category: "Hörverstehen", prompt: "Wen hat Leon wegen der Heizung auch versucht zu erreichen?", audioText: "Julius: Was sagt denn der Hausmeister? Leon: Wir haben ihn nicht erreicht. Er hat auch nicht zurückgerufen.", transcript: "Julius: Was sagt denn der Hausmeister? Leon: Wir haben ihn nicht erreicht. Er hat auch nicht zurückgerufen.", options: ["Den Hausmeister", "Den Vermieter", "Oliver", "Vera"], correctIndex: 0, explanation: "Julius fragt nach dem Hausmeister, Leon sagt, sie haben ihn nicht erreicht." },
+      { id: 7, category: "Hörverstehen", prompt: "Was hat der Hausmeister laut Leon gemacht?", audioText: "Leon: Er war nicht da. Er hat auch keine Notiz hinterlassen.", transcript: "Leon: Ich habe angeklopft und im ganzen Haus gesucht. Er war nicht da. Er hat auch keine Notiz hinterlassen.", options: ["Er hat die Heizung repariert.", "Er hat eine Notiz hinterlassen.", "Er war nicht da und hat keine Notiz hinterlassen.", "Er hat Julius angerufen."], correctIndex: 2, explanation: "Leon sagt: „Er war nicht da. Er hat auch keine Notiz hinterlassen.“" },
+      { id: 8, category: "Hörverstehen", prompt: "Was muss Leon nächste Woche im Haushalt machen (Sprachnotiz)?", audioText: "Leon: Ich muss nächste Woche den Müll runterbringen und die Küche aufräumen.", transcript: "Leon: Ich muss nächste Woche den Müll runterbringen und die Küche aufräumen.", options: ["Das Bad putzen", "Den Müll runterbringen und die Küche aufräumen", "Im Supermarkt einkaufen", "Den Geschirrspüler ausräumen"], correctIndex: 1, explanation: "In der Sprachnotiz sagt er: „Ich muss nächste Woche den Müll runterbringen und die Küche aufräumen.“" },
+      { id: 9, category: "Hörverstehen", prompt: "Wann muss Leon den Restmüll runterbringen?", audioText: "Plan: jeden Morgen: Restmüll runterbringen und neue Mülltüte nehmen.", transcript: "Plan: jeden Morgen: Restmüll runterbringen und neue Mülltüte nehmen (liegen hinter dem Eimer).", options: ["Jeden Abend", "Jeden Morgen", "Einmal pro Woche", "Am Mittwoch"], correctIndex: 1, explanation: "Im Haushaltsplan steht: „jeden Morgen: Restmüll runterbringen...“" },
+      { id: 10, category: "Hörverstehen", prompt: "Wann muss Leon das Altglas runterbringen?", audioText: "Plan: jeden Abend Altglas runterbringen.", transcript: "Plan: jeden Abend Altglas runterbringen (Container stehen vor dem Haus).", options: ["Jeden Morgen", "Jeden Abend", "Am Wochenende", "Nur mittwochs"], correctIndex: 1, explanation: "Im Plan steht: „jeden Abend Altglas runterbringen“." },
+      { id: 11, category: "Hörverstehen", prompt: "Wann muss Leon den Herd kontrollieren?", audioText: "Plan: jeden Abend Herd kontrollieren, nichts auf der Herdplatte lassen.", transcript: "Plan: jeden Abend Herd kontrollieren, nichts auf der Herdplatte lassen.", options: ["Jeden Morgen", "Jeden Abend", "Einmal pro Woche", "Am Mittwoch"], correctIndex: 1, explanation: "Im Plan steht: „jeden Abend Herd kontrollieren...“" },
+      { id: 12, category: "Hörverstehen", prompt: "Wen soll Leon anrufen, wenn er Fragen zum Haushalt hat?", audioText: "Plan: bei Fragen: Julius, unseren Wohnheimtutor, anrufen.", transcript: "Plan: bei Fragen: Julius, unseren Wohnheimtutor, anrufen (Nummer hängt an der WG-Pinnwand).", options: ["Vera", "Oliver", "Julius", "Den Hausmeister"], correctIndex: 2, explanation: "Im Plan steht: „bei Fragen: Julius, unseren Wohnheimtutor, anrufen“." },
+      { id: 13, category: "Hörverstehen", prompt: "Was muss man laut Plan im Wohnzimmer machen?", audioText: "Plan: im Wohnzimmer aufräumen und staubsaugen (auch unter dem Sofa und zwischen den Regalen!).", transcript: "Plan: im Wohnzimmer aufräumen und staubsaugen (auch unter dem Sofa und zwischen den Regalen!).", options: ["Nass wischen", "Aufräumen und staubsaugen", "Die Fenster putzen", "Den Müll runterbringen"], correctIndex: 1, explanation: "Im Plan steht: „im Wohnzimmer aufräumen und staubsaugen...“" },
+      { id: 14, category: "Hörverstehen", prompt: "Was muss man laut Plan einmal in der Woche machen?", audioText: "Plan: 1x in der Woche: in der Küche und im Bad nass wischen.", transcript: "Plan: 1x in der Woche: in der Küche und im Bad nass wischen (Spiegel an der Wand inklusive).", options: ["Einkaufen", "Nass wischen in Küche und Bad", "Staubsaugen", "Geschirrspüler einräumen"], correctIndex: 1, explanation: "Im Plan steht: „1x in der Woche: in der Küche und im Bad nass wischen...“" },
+      { id: 15, category: "Hörverstehen", prompt: "Was muss man laut Plan am Mittwoch machen?", audioText: "Plan: Mittwoch: Einkauf für WG.", transcript: "Plan: Mittwoch: Einkauf für WG (Liste hängt neben dem Kühlschrank).", options: ["Müll runterbringen", "Einkauf für die WG", "Das Bad putzen", "Den Geschirrspüler ausräumen"], correctIndex: 1, explanation: "Im Plan steht: „Mittwoch: Einkauf für WG...“" },
+
+      // --- LESEVERSTEHEN (12 Fragen) ---
+      { id: 16, category: "Leseverstehen", prompt: "Lesen Sie den Antrag auf einen Platz im Studierendenwohnheim. Wer stellt den Antrag?", options: ["Leon", "Oliver Wagner", "Julius", "Vera"], correctIndex: 1, explanation: "Auf dem Formular steht: „Name: WAGNER, Vorname: OLIVER“." },
+      { id: 17, category: "Leseverstehen", prompt: "Was studiert Oliver Wagner?", options: ["Germanistik", "Biochemie", "Informatik", "Medizin"], correctIndex: 1, explanation: "Im Formular steht: „Studienfach: BIOCHEMIE“." },
+      { id: 18, category: "Leseverstehen", prompt: "In welchem Semester ist Oliver Wagner?", options: ["Im 1. Semester", "Im 2. Semester", "Im 3. Semester", "Im 4. Semester"], correctIndex: 3, explanation: "Im Formular steht: „bisherige Semesterzahl: 4“." },
+      { id: 19, category: "Leseverstehen", prompt: "Was für eine Unterkunftsart beantragt Oliver?", options: ["Einzelzimmer bis 12 qm", "Einzelzimmer in Wohngruppen", "Wohneinheit mit Küchenzeile", "Eine unmöblierte Wohnung"], correctIndex: 1, explanation: "Im Formular ist „Einzelzimmer in Wohngruppen“ angekreuzt." },
+      { id: 20, category: "Leseverstehen", prompt: "Möchte Oliver eine möblierte oder unmöblierte Wohneinheit?", options: ["Möbliert", "Unmöbliert", "Beides ist egal", "Er hat es nicht angekreuzt"], correctIndex: 0, explanation: "Im Formular ist „möblierte“ angekreuzt." },
+      { id: 21, category: "Leseverstehen", prompt: "Lesen Sie Leons Nachricht an Vera. Wie groß ist sein Zimmer?", options: ["10 qm", "12 qm", "15 qm", "20 qm"], correctIndex: 1, explanation: "Leon schreibt: „Mein Zimmer ist 12 qm groß...“" },
+      { id: 22, category: "Leseverstehen", prompt: "Was hat Leon schon an Möbeln?", options: ["Ein Bett und einen Schrank", "Einen Tisch und eine Kommode", "Einen Schreibtisch und ein Regal", "Nur eine Lampe"], correctIndex: 1, explanation: "Leon schreibt: „Einen Tisch und eine Kommode habe ich schon...“" },
+      { id: 23, category: "Leseverstehen", prompt: "Lesen Sie die Möbelanzeigen. Warum passt Anzeige 1 (Hochschrank) nicht für Leon?", options: ["Er ist zu klein.", "Er ist zu groß (3 m breit).", "Er ist aus Metall.", "Er ist zu teuer."], correctIndex: 1, explanation: "Leon hat ein 12qm-Zimmer. Ein 3m breiter Schrank ist definitiv zu groß. Im Buch steht zudem: „Der Hochschrank aus Anzeige 1 passt nicht, denn er ist zu groß.“" },
+      { id: 24, category: "Leseverstehen", prompt: "Welche Anzeige passt für Leons Schreibtisch-Suche am besten?", options: ["Anzeige 2 (Holz, 1,20x0,90m, 30 €)", "Anzeige 4 (Kirsche, 2x1,5m, 1200 €)", "Anzeige 1 (Hochschrank)", "Anzeige 6 (Bett)"], correctIndex: 0, explanation: "Anzeige 2 ist aus Holz, hat eine gute Größe für ein 12qm-Zimmer und ist preiswert (30 €)." },
+      { id: 25, category: "Leseverstehen", prompt: "Was ist das Problem in der WG, das Leon Julius schildert?", options: ["Der Müll wurde nicht runtergebracht.", "Die Heizung ist ausgefallen.", "Das Internet funktioniert nicht.", "Die Küche ist schmutzig."], correctIndex: 1, explanation: "Leon schreibt: „Die Heizung ist ausgefallen.“" },
+      { id: 26, category: "Leseverstehen", prompt: "Was muss Leon laut Haushaltsplan jeden Abend machen?", options: ["Einkaufen", "Das Bad putzen", "Altglas runterbringen und den Herd kontrollieren", "Staubsaugen"], correctIndex: 2, explanation: "Im Plan steht: „jeden Abend Altglas runterbringen... jeden Abend Herd kontrollieren...“" },
+      { id: 27, category: "Leseverstehen", prompt: "Was bedeutet „nass wischen“?", options: ["Mit einem trockenen Tuch abwischen", "Mit Wasser und Putzmittel den Boden putzen", "Staubsaugen", "Den Müll wegbringen"], correctIndex: 1, explanation: "„Nass wischen“ ist das Reinigen mit einem feuchten Mopp oder Tuch." },
+
+      // --- GRAMMATIK (18 Fragen) ---
+      { id: 28, category: "Grammatik", prompt: "Perfekt: Regelmäßige Verben. Was ist das Partizip Perfekt von „reden“?", options: ["geredet", "geredt", "geredet", "geredet"], correctIndex: 0, explanation: "Regelmäßiges Verb: ge- + Stamm + -et (da Stamm auf d endet): geredet." },
+      { id: 29, category: "Grammatik", prompt: "Perfekt: Unregelmäßige Verben. Was ist das Partizip Perfekt von „fahren“?", options: ["gefahrt", "gefahren", "gefährt", "gefahr"], correctIndex: 1, explanation: "Unregelmäßiges Verb: ge- + Vokalwechsel + -en: gefahren." },
+      { id: 30, category: "Grammatik", prompt: "Perfekt: Gemischte Verben. Was ist das Partizip Perfekt von „wissen“?", options: ["gewusst", "gewissen", "gewisst", "gewusst"], correctIndex: 0, explanation: "Gemischtes Verb: ge- + Vokalwechsel + -t: gewusst." },
+      { id: 31, category: "Grammatik", prompt: "Perfekt: Trennbare Verben. Was ist das Partizip Perfekt von „anrufen“?", options: ["angerufen", "gerufen an", "geantwortet", "angeruft"], correctIndex: 0, explanation: "Bei trennbaren Verben steht das „ge-“ zwischen Vorsilbe und Stamm: an-ge-rufen." },
+      { id: 32, category: "Grammatik", prompt: "Perfekt: Untrennbare Verben. Was ist das Partizip Perfekt von „vergessen“?", options: ["gevergessen", "vergessen", "vergesst", "vergegessen"], correctIndex: 1, explanation: "Bei untrennbaren Vorsilben (ver-, be-, er-) gibt es kein „ge-“ im Partizip: vergessen." },
+      { id: 33, category: "Grammatik", prompt: "Perfekt: Wo steht das Partizip Perfekt im Satz?", options: ["Position 1", "Position 2", "Position 3", "Am Satzende"], correctIndex: 3, explanation: "Im Perfekt steht das Hilfsverb (haben/sein) auf Position 2 und das Partizip am Satzende." },
+      { id: 34, category: "Grammatik", prompt: "Perfekt mit „sein“ oder „haben“? „Ich ___ nach Frankfurt gefahren.“", options: ["habe", "bin", "werde", "wurde"], correctIndex: 1, explanation: "„fahren“ drückt eine Bewegung aus, daher Perfekt mit „sein“: bin gefahren." },
+      { id: 35, category: "Grammatik", prompt: "Perfekt mit „sein“ oder „haben“? „Wir ___ Pizza gegessen.“", options: ["sind", "haben", "werden", "wurden"], correctIndex: 1, explanation: "„essen“ ist kein Bewegungsverb, daher Perfekt mit „haben“: haben gegessen." },
+      { id: 36, category: "Grammatik", prompt: "Perfekt mit „sein“ oder „haben“? „Er ___ gestern zu Hause geblieben.“", options: ["hat", "ist", "wird", "wurde"], correctIndex: 1, explanation: "„bleiben“ drückt einen Zustand/Ortswechsel aus, daher Perfekt mit „sein“: ist geblieben." },
+      { id: 37, category: "Grammatik", prompt: "Präpositionen mit Dativ: „Das Buch liegt ___ Tisch.“", options: ["auf dem", "auf den", "auf der", "auf das"], correctIndex: 0, explanation: "„Tisch“ ist maskulin. Wo? (Dativ): auf dem Tisch." },
+      { id: 38, category: "Grammatik", prompt: "Präpositionen mit Dativ: „Die Tasche steht ___ Sofa.“", options: ["unter dem", "unter den", "unter der", "unter das"], correctIndex: 0, explanation: "„Sofa“ ist neutral. Wo? (Dativ): unter dem Sofa." },
+      { id: 39, category: "Grammatik", prompt: "Präpositionen mit Dativ: „Die Küche ist ___ Wohnzimmer.“ (neben)", options: ["neben dem", "neben den", "neben der", "neben das"], correctIndex: 0, explanation: "„Wohnzimmer“ ist neutral. Wo? (Dativ): neben dem Wohnzimmer." },
+      { id: 40, category: "Grammatik", prompt: "Präpositionen mit Dativ: „Der Müll steht ___ Haus.“ (vor)", options: ["vor dem", "vor den", "vor der", "vor das"], correctIndex: 0, explanation: "„Haus“ ist neutral. Wo? (Dativ): vor dem Haus." },
+      { id: 41, category: "Grammatik", prompt: "Perfekt Satzstellung: „Ich ___ gestern im Supermarkt ___.“ (einkaufen)", options: ["habe ... einkaufen", "bin ... eingekauft", "habe ... eingekauft", "bin ... einkaufen"], correctIndex: 2, explanation: "Trennbares Verb, Perfekt mit haben: Ich habe ... eingekauft." },
+      { id: 42, category: "Grammatik", prompt: "Perfekt Satzstellung: „Wann ___ das Training ___?“ (anfangen)", options: ["hat ... angefangen", "ist ... angefangen", "hat ... anfangen", "ist ... anfangen"], correctIndex: 0, explanation: "Trennbares Verb, Perfekt mit haben: Wann hat das Training angefangen?" },
+      { id: 43, category: "Grammatik", prompt: "Perfekt Satzstellung: „Er ___ mich gestern ___.“ (anrufen)", options: ["hat ... angerufen", "ist ... angerufen", "hat ... gerufen an", "ist ... gerufen an"], correctIndex: 0, explanation: "Trennbares Verb, Perfekt mit haben: Er hat mich gestern angerufen." },
+      { id: 44, category: "Grammatik", prompt: "Perfekt Satzstellung: „Ich ___ das Buch ___.“ (lesen)", options: ["habe ... gelesen", "bin ... gelesen", "habe ... gelesen", "bin ... gelesen"], correctIndex: 0, explanation: "Unregelmäßiges Verb, Perfekt mit haben: Ich habe das Buch gelesen." },
+      { id: 45, category: "Grammatik", prompt: "Perfekt Satzstellung: „Wir ___ nach Berlin ___.“ (fahren)", options: ["haben ... gefahren", "sind ... gefahren", "haben ... gefahrt", "sind ... gefahrt"], correctIndex: 1, explanation: "Bewegungsverb, Perfekt mit sein: Wir sind nach Berlin gefahren." },
+
+      // --- WORTSCHATZ (12 Fragen) ---
+      { id: 46, category: "Wortschatz", prompt: "Was ist ein „Schreibtisch“?", options: ["Ein Tisch zum Essen", "Ein Tisch zum Arbeiten / Lernen", "Ein Bett", "Ein Schrank"], correctIndex: 1, explanation: "Ein Schreibtisch ist ein Arbeitstisch." },
+      { id: 47, category: "Wortschatz", prompt: "Was ist eine „Kommode“?", options: ["Ein Schrank mit Schubladen", "Ein Stuhl", "Ein Regal", "Eine Lampe"], correctIndex: 0, explanation: "Eine Kommode ist ein Möbelstück mit Schubladen zur Aufbewahrung." },
+      { id: 48, category: "Wortschatz", prompt: "Was ist „Müll“?", options: ["Essen", "Abfall / Dinge, die man wegwirft", "Wasser", "Möbel"], correctIndex: 1, explanation: "Müll ist Abfall (z.B. Restmüll, Altglas)." },
+      { id: 49, category: "Wortschatz", prompt: "Was bedeutet „aufräumen“?", options: ["Dinge wegräumen und Ordnung machen", "Etwas kaufen", "Etwas putzen", "Etwas kochen"], correctIndex: 0, explanation: "Aufräumen bedeutet, Unordnung zu beseitigen." },
+      { id: 50, category: "Wortschatz", prompt: "Was ist „Altglas“?", options: ["Alte Brillen", "Glas, das recycelt wird (z.B. Flaschen)", "Alte Möbel", "Altes Brot"], correctIndex: 1, explanation: "Altglas sind gebrauchte Glasflaschen und Gläser, die in Container geworfen werden." },
+      { id: 51, category: "Wortschatz", prompt: "Was ist ein „Hausmeister“?", options: ["Der Besitzer des Hauses", "Eine Person, die sich um Reparaturen und Ordnung im Gebäude kümmert", "Ein Mieter", "Ein Lehrer"], correctIndex: 1, explanation: "Der Hausmeister ist für die Instandhaltung des Gebäudes zuständig." },
+      { id: 52, category: "Wortschatz", prompt: "Was ist eine „Wohngemeinschaft“ (WG)?", options: ["Eine Familie, die zusammen wohnt", "Mehrere Personen, die sich eine Wohnung teilen", "Ein Studentenwohnheim", "Ein Haus allein"], correctIndex: 1, explanation: "In einer WG wohnen mehrere Personen zusammen, oft mit gemeinsamer Küche/Bad." },
+      { id: 53, category: "Wortschatz", prompt: "Was bedeutet „möbliert“?", options: ["Ohne Möbel", "Mit Möbeln ausgestattet", "Mit Teppich", "Mit Küche"], correctIndex: 1, explanation: "Eine möblierte Wohnung hat bereits Betten, Schränke, Tische etc." },
+      { id: 54, category: "Wortschatz", prompt: "Was ist ein „Wohnheimtutor“?", options: ["Ein Lehrer für Deutsch", "Ein Student, der im Wohnheim hilft und Ansprechpartner ist", "Der Hausmeister", "Ein Vermieter"], correctIndex: 1, explanation: "Ein Tutor unterstützt Bewohner (z.B. Julius hilft bei Problemen im Wohnheim)." },
+      { id: 55, category: "Wortschatz", prompt: "Was ist ein „Hochschrank“?", options: ["Ein sehr breiter Schrank", "Ein hoher Schrank", "Ein Regal", "Eine Kommode"], correctIndex: 1, explanation: "Ein Hochschrank ist ein hohes Möbelstück, oft für Kleidung oder Vorräte." },
+      { id: 56, category: "Wortschatz", prompt: "Was bedeutet „preiswert“?", options: ["Sehr teuer", "Gut im Preis, günstig", "Kaputt", "Schlecht"], correctIndex: 1, explanation: "Preiswert bedeutet, dass etwas seinen Preis wert ist (günstig)." },
+      { id: 57, category: "Wortschatz", prompt: "Was ist eine „Pinnwand“?", options: ["Eine Wand zum Streichen", "Eine Tafel, an der man Notizen befestigt", "Ein Fenster", "Ein Teppich"], correctIndex: 1, explanation: "An einer Pinnwand hängt man Zettel, Fotos oder Nummern mit Nadeln auf." },
+
+      // --- LÜCKENTEXT (8 Fragen) ---
+      { id: 58, category: "Lückentext", prompt: "Ergänzen Sie das Perfekt: „Ich ___ das Buch ___.“ (lesen)", options: ["habe ... gelesen", "bin ... gelesen", "habe ... gelesen", "bin ... gelesen"], correctIndex: 0, explanation: "„lesen“ ist kein Bewegungsverb, daher Perfekt mit „haben“: habe gelesen." },
+      { id: 59, category: "Lückentext", prompt: "Ergänzen Sie das Perfekt: „Wir ___ nach Frankfurt ___.“ (fahren)", options: ["haben ... gefahren", "sind ... gefahren", "haben ... gefahrt", "sind ... gefahrt"], correctIndex: 1, explanation: "Bewegungsverb, daher Perfekt mit „sein“: sind gefahren." },
+      { id: 60, category: "Lückentext", prompt: "Ergänzen Sie das Perfekt (untrennbar): „Ich habe das ___ .“ (vergessen)", options: ["gevergessen", "vergessen", "vergesst", "vergisst"], correctIndex: 1, explanation: "Untrennbare Vorsilbe: kein „ge-“ im Partizip: vergessen." },
+      { id: 61, category: "Lückentext", prompt: "Ergänzen Sie das Perfekt (trennbar): „Er hat mich ___.“ (anrufen)", options: ["angerufen", "gerufen an", "geantwortet", "angeruft"], correctIndex: 0, explanation: "„an-“ ist trennbar: an-ge-rufen." },
+      { id: 62, category: "Lückentext", prompt: "Ergänzen Sie die Präposition (Dativ): „Die Tasche steht ___ dem Stuhl.“ (neben)", options: ["neben", "neben den", "neben der", "neben das"], correctIndex: 0, explanation: "„neben“ ist eine Wechselpräposition. „Wo?“ (Dativ) -> neben dem Stuhl. (Die Optionen sind hier etwas vereinfacht, um die Präposition an sich zu testen)." },
+      { id: 63, category: "Lückentext", prompt: "Ergänzen Sie die Präposition (Dativ): „Der Müll steht ___ dem Haus.“ (vor)", options: ["vor", "vor den", "vor der", "vor das"], correctIndex: 0, explanation: "„Wo?“ -> vor dem Haus (Dativ)." },
+      { id: 64, category: "Lückentext", prompt: "Ergänzen Sie das Perfekt: „Sie ___ Pizza ___.“ (essen)", options: ["hat ... gegessen", "ist ... gegessen", "hat ... gegesst", "ist ... gegesst"], correctIndex: 0, explanation: "Unregelmäßiges Verb, Perfekt mit haben: hat gegessen." },
+      { id: 65, category: "Lückentext", prompt: "Ergänzen Sie das Perfekt: „Ich ___ das Zimmer ___.“ (aufräumen)", options: ["habe ... aufgeräumt", "bin ... aufgeräumt", "habe ... geräumt auf", "bin ... geräumt auf"], correctIndex: 0, explanation: "Trennbares Verb, Perfekt mit haben: habe aufgeräumt." }
+    ];
+
+    let activeCategory = "Alle Rubriken";
+    let filteredQuestions = [...QUESTIONS];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const categoryTabsEl = document.getElementById("category-tabs");
+    const qNumEl = document.getElementById("q-num");
+    const qCatEl = document.getElementById("q-cat");
+    const qTextEl = document.getElementById("q-text");
+    const optionsContainer = document.getElementById("options-container");
+    const feedbackContainer = document.getElementById("feedback-container");
+    const nextBtn = document.getElementById("next-btn");
+    const audioContainer = document.getElementById("audio-container");
+    const scoreValEl = document.getElementById("score-val");
+    const maxScoreValEl = document.getElementById("max-score-val");
+    const questionView = document.getElementById("question-view");
+    const resultView = document.getElementById("result-view");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalMaxEl = document.getElementById("final-max");
+
+    function renderCategories() {
+      categoryTabsEl.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const count = cat === "Alle Rubriken" ? QUESTIONS.length : QUESTIONS.filter(q => q.category === cat).length;
+        const btn = document.createElement("button");
+        btn.className = "cat-btn " + (activeCategory === cat ? "active" : "");
+        btn.textContent = `${cat} (${count})`;
+        btn.onclick = () => {
+          activeCategory = cat;
+          filterQuestions();
+          renderCategories();
+        };
+        categoryTabsEl.appendChild(btn);
+      });
+    }
+
+    function filterQuestions() {
+      if (activeCategory === "Alle Rubriken") {
+        filteredQuestions = [...QUESTIONS];
+      } else {
+        filteredQuestions = QUESTIONS.filter(q => q.category === activeCategory);
+      }
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      renderQuestion();
+    }
+
+    function stopSpeech() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function playAudio(text) {
+      if (!("speechSynthesis" in window)) return;
+      stopSpeech();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "de-DE";
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function renderQuestion() {
+      if (currentIndex >= filteredQuestions.length) {
+        showResult();
+        return;
+      }
+
+      answered = false;
+      const q = filteredQuestions[currentIndex];
+
+      qNumEl.textContent = `Frage ${currentIndex + 1} / ${filteredQuestions.length}`;
+      qCatEl.textContent = q.category;
+      qTextEl.textContent = q.prompt;
+
+      audioContainer.innerHTML = "";
+      if (q.audioText && q.transcript) {
+        const audioBox = document.createElement("div");
+        audioBox.className = "audio-box";
+        
+        const ctrl = document.createElement("div");
+        ctrl.className = "audio-controls";
+        
+        const listenBtn = document.createElement("button");
+        listenBtn.className = "audio-btn primary";
+        listenBtn.textContent = "Hören";
+        listenBtn.onclick = () => playAudio(q.audioText);
+        
+        const transBtn = document.createElement("button");
+        transBtn.className = "audio-btn";
+        transBtn.textContent = "Transkript anzeigen";
+        
+        const transDiv = document.createElement("div");
+        transDiv.className = "transcript";
+        transDiv.textContent = q.transcript;
+        
+        transBtn.onclick = () => {
+          if (transDiv.style.display === "none" || transDiv.style.display === "") {
+            transDiv.style.display = "block";
+            transBtn.textContent = "Transkript ausblenden";
+          } else {
+            transDiv.style.display = "none";
+            transBtn.textContent = "Transkript anzeigen";
+          }
+        };
+
+        ctrl.appendChild(listenBtn);
+        ctrl.appendChild(transBtn);
+        audioBox.appendChild(ctrl);
+        audioBox.appendChild(transDiv);
+        audioContainer.appendChild(audioBox);
+      }
+
+      optionsContainer.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.onclick = () => checkAnswer(i);
+        optionsContainer.appendChild(btn);
+      });
+
+      feedbackContainer.innerHTML = "";
+      nextBtn.style.display = "none";
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+    }
+
+    function checkAnswer(selectedIndex) {
+      if (answered) return;
+      answered = true;
+      
+      const q = filteredQuestions[currentIndex];
+      const allBtns = optionsContainer.querySelectorAll(".opt-btn");
+      const letters = ["A", "B", "C", "D"];
+      
+      allBtns.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.correctIndex) {
+          btn.classList.add("correct");
+        } else if (i === selectedIndex && selectedIndex !== q.correctIndex) {
+          btn.classList.add("wrong");
+        } else {
+          btn.classList.add("disabled");
+        }
+      });
+
+      const isCorrect = selectedIndex === q.correctIndex;
+      if (isCorrect) {
+        score++;
+        scoreValEl.textContent = score;
+      }
+
+      const fb = document.createElement("div");
+      fb.className = "feedback " + (isCorrect ? "ok" : "err");
+      fb.innerHTML = `
+        <div class="head">${isCorrect ? "Richtig gelöst! (+1 Punkt)" : `Nicht ganz – richtig ist ${letters[q.correctIndex]}: „${q.options[q.correctIndex]}“.`}</div>
+        <div class="desc">${q.explanation}</div>
+      `;
+      feedbackContainer.appendChild(fb);
+
+      nextBtn.style.display = "inline-block";
+    }
+
+    function nextQuestion() {
+      stopSpeech();
+      currentIndex++;
+      if (currentIndex < filteredQuestions.length) {
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      questionView.style.display = "none";
+      resultView.style.display = "block";
+      finalScoreEl.textContent = score;
+      finalMaxEl.textContent = filteredQuestions.length;
+    }
+
+    function restartQuiz() {
+      stopSpeech();
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    nextBtn.onclick = nextQuestion;
+    document.getElementById("reset-btn").onclick = restartQuiz;
+
+    // Initial starten
+    renderCategories();
+    renderQuestion();
+  </script>
+</body>
+</html>
