@@ -1,6 +1,0 @@
-KAPITEL 6 - Dateien fürs GitHub-Repository (alles direkt in den Hauptordner, nicht in einen Unterordner):
-  index.html, quiz.js, fragen.js, hoertexte.js, texte.js
-  Ordner audio  (mit h1.mp3, h2.mp3, h3.mp3, h4a.mp3, h4b.mp3)
-Zusätzlich aus dem Kapitel-5-Repository kopieren: abs-logo.jpeg und qr-code.png.
-Danach 1-2 Minuten warten und die Seite mit Strg+F5 neu laden.
-Achtung: Die Audio-Dateien von Kapitel 5 und 6 heißen teilweise gleich (h1, h2, h3). Nie im selben Ordner mischen.
