@@ -1,0 +1,1 @@
+window.TEXTE={l1:"Verkaufe Kleiderschrank aus Holz, 2,00 m hoch, 1,00 m breit. 60 Euro. Nur Abholung! Bitte nur abends anrufen.",l2:"Putzplan der WG\nMontag: Anna putzt das Bad.\nDienstag: Ben kauft ein und bringt den Müll runter.\nMittwoch: Chris räumt die Küche auf.\nFreitag: Alle saugen Staub in ihrem Zimmer."};
